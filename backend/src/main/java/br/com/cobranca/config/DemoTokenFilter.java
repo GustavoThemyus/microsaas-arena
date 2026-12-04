@@ -24,10 +24,12 @@ public class DemoTokenFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(DemoTokenFilter.class);
     private final byte[] esperado;
+    private final String origemPermitida;
 
     public DemoTokenFilter(AppProperties props) {
         String token = props.demoToken() == null ? "" : props.demoToken();
         this.esperado = token.getBytes(StandardCharsets.UTF_8);
+        this.origemPermitida = props.allowedOrigin();
         if (token.isBlank()) {
             log.warn("DEMO_TOKEN vazio: API ABERTA. Use apenas em desenvolvimento local.");
         }
@@ -52,7 +54,22 @@ public class DemoTokenFilter extends OncePerRequestFilter {
         if (MessageDigest.isEqual(esperado, bytes)) {
             chain.doFilter(request, response);
         } else {
-            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token de demo inválido");
+            recusar(request, response);
         }
+    }
+
+    /**
+     * O 401 sai antes do Spring MVC, então o CORS configurado lá não se aplica. Sem este header o navegador esconde a
+     * resposta do front e o usuário vê só um erro de rede ("Load failed" no iPhone) em vez de "link inválido".
+     */
+    private void recusar(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        if (origemPermitida != null && origemPermitida.equals(request.getHeader("Origin"))) {
+            response.setHeader("Access-Control-Allow-Origin", origemPermitida);
+            response.setHeader("Vary", "Origin");
+        }
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        response.getWriter().write("{\"message\":\"Token de demo inválido\"}");
     }
 }

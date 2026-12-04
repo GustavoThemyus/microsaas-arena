@@ -11,9 +11,10 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import GraficoVencimentos from "@/components/painel/GraficoVencimentos";
 import RankingTurmas from "@/components/painel/RankingTurmas";
+import SemAcesso from "@/components/SemAcesso";
 import type { Item } from "@/components/painel/tipos";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { acordarApi, api, capturarTokenDaUrl, dataBr, reais } from "@/lib/api";
+import { ApiError, acordarApi, api, capturarTokenDaUrl, dataBr, reais } from "@/lib/api";
 
 type Painel = {
   mes: string;
@@ -37,12 +38,14 @@ export default function PainelPage() {
   const [tentativa, setTentativa] = useState(0);
   const [filtro, setFiltro] = useState<Filtro>("TODOS");
   const [oculto, setOculto] = useState(false);
+  const [semAcesso, setSemAcesso] = useState(false);
 
   const carregar = useCallback(async () => {
     try {
       setPainel(await api<Painel>("/api/painel"));
       setErro(null);
     } catch (e) {
+      if (e instanceof ApiError && e.status === 401) setSemAcesso(true);
       setErro((e as Error).message);
     }
   }, []);
@@ -65,6 +68,7 @@ export default function PainelPage() {
     };
   }, [carregar]);
 
+  if (semAcesso) return <SemAcesso />;
   if (erro && !painel) return <p className="mt-16 text-center text-destructive">{erro}</p>;
   if (!painel) return <Acordando tentativa={tentativa} />;
 

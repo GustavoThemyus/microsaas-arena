@@ -56,6 +56,9 @@ com migrações Flyway.
 - **Interface:** Tailwind + componentes no padrão shadcn/ui (estilo Origin UI) em `frontend/components/ui`, ícones Lucide,
   navegação inferior e divisores em linha, pensados para o celular. Os componentes são copiados para o projeto (não é dependência
   fechada), então dá para ajustar cada um.
+- **Tela de acesso:** sem token (ou com token errado) o painel pede para colar o link da demo. No iPhone, o app instalado na tela
+  inicial não compartilha o armazenamento do Safari, então o link é colado uma vez dentro do app. O 401 leva o header de CORS
+  para o navegador conseguir ler o motivo (sem ele, o iPhone mostrava só "Load failed").
 - **Polling a cada 5 s no painel** em vez de WebSocket: simples e suficiente para "atualiza sozinho".
 - **Tela "Acordando o sistema…":** a hospedagem gratuita da API dorme após 15 min; o front tenta `/api/health` até ela
   acordar em vez de mostrar erro.

@@ -17,6 +17,24 @@ export function capturarTokenDaUrl(): void {
   }
 }
 
+/** Aceita o link inteiro da demo (…/?k=abc) ou só o token. */
+export function salvarToken(linkOuToken: string): boolean {
+  const texto = linkOuToken.trim();
+  let t = texto;
+  try {
+    t = new URL(texto).searchParams.get("k") ?? "";
+  } catch {
+    /* não é um link: o texto já é o token */
+  }
+  if (!t) return false;
+  try {
+    localStorage.setItem(CHAVE_TOKEN, t);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function token(): string {
   try {
     return localStorage.getItem(CHAVE_TOKEN) ?? "";
@@ -35,7 +53,13 @@ export async function api<T>(caminho: string, init: RequestInit = {}): Promise<T
   const headers = new Headers(init.headers);
   const t = token();
   if (t) headers.set("X-Demo-Token", t);
-  const resp = await fetch(`${API_URL}${caminho}`, { ...init, headers });
+  let resp: Response;
+  try {
+    resp = await fetch(`${API_URL}${caminho}`, { ...init, headers });
+  } catch {
+    // Cada navegador tem um texto próprio ("Load failed", "Failed to fetch"): troca por um que o dono entenda.
+    throw new Error("Sem conexão com o servidor. Verifique a internet e tente de novo.");
+  }
   if (!resp.ok) {
     let msg = `Erro ${resp.status}`;
     try {
